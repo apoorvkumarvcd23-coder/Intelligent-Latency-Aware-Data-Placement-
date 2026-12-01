@@ -1,0 +1,52 @@
+{
+  "status": "passed_with_existing_host_skip",
+  "recorded_at_utc": "2026-12-01T19:19:13.508420+00:00",
+  "source_base": "86e5b4877caa51619fdcb70cf09285b87553bc73",
+  "scope": "XL03 event isolation/accounting and post-processing Kafka commit boundary",
+  "platform": "Windows",
+  "python": "3.12.13",
+  "checks": {
+    "full_cases": 144,
+    "passed": 143,
+    "skipped": 1,
+    "failures": 0,
+    "errors": 0,
+    "new_event_cases": 17,
+    "existing_skip": "Windows symlink privilege unavailable; full Linux suite remains required",
+    "config_only_cases": 47,
+    "config_only_dependencies": "pytest8.4.1 and PyYAML6.0.1 plus pytest dependencies; no service/runtime libraries",
+    "compileall": "passed",
+    "compose_validation": "Three checked-in Compose profiles pass CLI validation"
+  },
+  "baseline_gap": {
+    "source": "86e5b4877caa51619fdcb70cf09285b87553bc73",
+    "duplicate_json_field_accepted": true,
+    "event_id_conflict_counted_as_duplicate": true,
+    "invalid_diagnostic_error_escaped": true,
+    "limits": "Real old-source parser/gate execution with synthetic event and injected Redis error; not a native broker/outage test"
+  },
+  "contracts": {
+    "event_schema": "version1 with unique JSON fields and existing bounds",
+    "dedup": "process-local LRU1-10000; equal normalized event replay versus conflicting ID; resets on restart/eviction",
+    "diagnostic": "At most100 fixed-reason and first4096-byte SHA256 records; RedisError increments diagnostic failure counter",
+    "accounting": "received=accepted+invalid+duplicates; conflicts subset of invalid",
+    "progress": "decision cycle -> metrics publication -> synchronous Kafka commit; exceptions propagate and consumer closes without autocommit"
+  },
+  "service_evidence": {
+    "native_services": false,
+    "reason": "Docker Desktop Linux API unavailable; no host service started or repaired",
+    "required_ci": "Both storage-profile actual Kafka/Spark/Redis replay checks plus full HDFS stop/recovery and browser gates",
+    "new_drill": "Six records, failed metrics before commit, fresh consumer/gate replay, successful offset6 and no third-consumer replay; actual results belong to CI artifacts"
+  },
+  "source_hash_basis": "Git LF bytes; CRLF-to-LF normalization",
+  "source_files_sha256": {
+    "common/contracts.py": "beb9efa0466c7e883e7ae7f7c5b14fb1fb86683462fbed163242ebed3a1d4067",
+    "common/events.py": "c80d597ee96e0a2e37aae1d973e2fea771bd077784068bb204faffb0e2a5b89a",
+    "services/placement_engine/main.py": "94d1664540f098c6040bb48e843dfe95f5d75e18ebe4619f84f9b31cf005b254",
+    "services/placement_engine/processing.py": "c9d66cf9c463f9e6c2769170bd1a286a8849d5f86d6fbea76ea7a9ea41c0919e",
+    "scripts/demo_integration.py": "72d492471a2fdf4e20696b3b41601fe60a9c3415ed6363c320bfb82582bbf5cb",
+    "tests/test_events.py": "d33beb3b1ff7fc84a100fb8a8de3571367d65379547662a581d9050f6cd38b82",
+    "requirements-dev.txt": "375a33a24ee91defddbaa6c3a1bf5eaa75cfd8f5ff32c7c41974236d8a047567"
+  },
+  "limits": "Native unit adapters are not actual Kafka/Spark/Redis/HDFS evidence. No OS-process crash, durable app-state restore, atomic Kafka/Redis transaction, exactly-once semantics, fair benchmark, measured WAN or full December v1 claim."
+}

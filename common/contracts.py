@@ -157,7 +157,15 @@ def parse_event(raw, cfg, now):
             raise ValueError('bytes')
         def reject_constant(_):
             raise ValueError('nonfinite')
-        event = json.loads(raw.decode('utf-8'), parse_constant=reject_constant)
+        def unique_object(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError('duplicate_field')
+                result[key] = value
+            return result
+        event = json.loads(raw.decode('utf-8'), parse_constant=reject_constant,
+                           object_pairs_hook=unique_object)
         if not isinstance(event, dict) or set(event) != {'version','event_id','dataset_id','ts','size_kb','phase'}:
             raise ValueError('schema')
         if type(event['version']) is not int or event['version'] != 1:

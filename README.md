@@ -2,6 +2,14 @@
 
 ## December 2026 delivery
 
+**2 December: event conflicts, diagnostic isolation and explicit Kafka commits.**
+Duplicate JSON fields are rejected; remembered IDs distinguish exact replay from
+conflicting content. Bounded process-local dedup and diagnostic failures have
+reconciled counters. Live Kafka progress commits only after a successful decision
+cycle and metrics publication. See [semantics and limits](docs/CORE_RUNBOOK.md#event-isolation-and-replay--xl03)
+and [native checks](docs/events-native-2026-12-02.json). Real broker replay is
+verified separately in both storage-profile CI jobs; no exactly-once claim.
+
 **26 November: complete mirror inventory before HDFS recovery.** Auto recovery
 rejects missing/empty metadata with local datasets, unlisted payloads and damaged
 later mirrors before any dataset upload. Startup uses the same gate; activation

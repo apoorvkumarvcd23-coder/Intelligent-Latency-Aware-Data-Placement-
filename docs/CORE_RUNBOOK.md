@@ -1,5 +1,50 @@
 # Placement core: reproducible safety and integration
 
+## Event isolation and replay — XL03
+
+Event version1 retains its exact field set and 4096-byte parser limit; duplicate
+JSON field names now reject instead of allowing the last value to win. Within
+the process-local LRU, a remembered ID with equal normalized content is a
+duplicate; changed content is invalid with reason `event_id_conflict`. Timestamp
+integer/float spellings with equal values are equivalent. Conflicts do not
+replace the first fingerprint. Capacity is an integer1-10000, default10000;
+evicted IDs and all IDs after process restart can be accepted again.
+
+`received_total = accepted_total + invalid_total + duplicates_total` counts
+classifications, not durable side effects. Conflicts are a subset of invalid.
+Evictions, remembered entries and diagnostic Redis failures have separate
+counters. Diagnostics retain at most100 Redis records containing only a fixed
+reason and SHA256 of the first4096 payload bytes (or `nonbytes` marker), never
+raw events. This prefix hash is not a full-payload forensic record. Diagnostic
+Redis errors increment a counter and allow classification to continue; failure
+of actual processing or metrics publication still prevents offset commit.
+
+The live consumer disables automatic commits. `processing.publish_and_commit`
+completes a decision cycle, publishes its counters/metrics and then synchronously
+commits Kafka's next offsets. Invalid and duplicate records can therefore make
+progress with healthy records. Any cycle, metrics or commit failure propagates;
+the process exits and closes the consumer with auto-commit disabled. A metrics
+snapshot describes a commit attempt boundary, not proof the commit succeeded.
+
+Replay is at least once while committed offsets remain valid within Kafka's
+retention. Redis/cache/model effects and offset commits are not one transaction:
+failure before commit or ambiguous commit acknowledgement can repeat effects.
+Fresh live groups or expired offsets still use `auto_offset_reset=latest`;
+this is not a promise to consume earlier retained history. Restart clears the
+cache and in-memory dedup/history/predictor state. No durable app checkpoint or
+exactly-once claim is made. A failed cycle is not retried within the same gate.
+
+The existing real-service demo now runs a separate six-record topic through
+valid/invalid/duplicate/conflicting/duplicate-field cases. An injected metrics
+failure after a real Spark/Redis decision leaves no committed offset. Closing
+and recreating the consumer and gate replays all six; successful processing then
+commits next offset6. A third consumer receives none. The report records both
+attempts, classification counts, first-cycle completion and committed progress.
+This tests actual Kafka/Spark/Redis and consumer recreation; it is not an
+OS-process crash, broker-outage or durable model/cache restore test. The original
+six-cycle seeded phase replay and actual-HDFS stop/recovery gates still apply.
+L08's fuller crash/shutdown and all December v1 gates remain open.
+
 ## Mirror recovery — XL02
 
 The `auto` policy starts degraded until `revalidate()` completes, including on

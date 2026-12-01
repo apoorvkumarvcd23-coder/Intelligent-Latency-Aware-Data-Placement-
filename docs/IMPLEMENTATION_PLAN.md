@@ -13,6 +13,19 @@ through December; no measured improvement is claimed before the experiment.
 
 ## Source-grounded starting point
 
+### XL03 event isolation and replay accounting - 2 December 2026
+
+L03 rejects duplicate JSON fields and conflicting content for a remembered event
+ID, records metadata-only bounded diagnostics and counts diagnostic Redis errors.
+Live polling now disables auto-commit and uses the shared decision -> metrics ->
+synchronous Kafka commit boundary. Seventeen cases cover these rules, bounded
+LRU/restart effects and failure ordering. Both real-service phase demos include
+an actual broker consumer close/recreate drill: precommit metrics failure leaves
+six records replayable; successful processing commits offset6 and a fresh
+consumer receives none. This is not an OS-process crash, durable predictor/cache
+checkpoint or atomic Kafka/Redis transaction. L08's broader crash/shutdown work
+and full December release gates remain open. See [the contract](CORE_RUNBOOK.md#event-isolation-and-replay--xl03).
+
 ### XL02 mirror consistency and recovery — 26 November 2026
 
 L02 recovery now checks exact managed-file/manifest inventory and every bounded

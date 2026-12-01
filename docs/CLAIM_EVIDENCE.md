@@ -1,5 +1,13 @@
 # Current implemented claims
 
+XL03 adds strict duplicate-field rejection, event-ID conflict accounting,
+diagnostic-error counters and a processing/metrics-before-Kafka-commit boundary.
+`tests/test_events.py` contains 17 cases; the real Kafka/Spark/Redis phase demo
+records `checkpoint_replay` in both simulated-storage and actual-HDFS artifacts.
+See [semantics](CORE_RUNBOOK.md#event-isolation-and-replay--xl03) and
+[native evidence](events-native-2026-12-02.json). Consumer recreation is verified;
+durable app-state recovery, OS-process crash and exactly-once semantics are not.
+
 CORE09 source `3e7bafe3c99bf58686ea95b9c05f3613d536aebe` passes
 [all three CI jobs](https://github.com/apoorvkumarvcd23-coder/Intelligent-Latency-Aware-Data-Placement-/actions/runs/43633766007),
 including 63 Linux boundary checks, both storage profiles and actual Hadoop

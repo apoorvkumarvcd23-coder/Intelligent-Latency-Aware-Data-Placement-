@@ -13,7 +13,7 @@ root = Path(__file__).resolve().parents[1]
 if (root / 'services/placement_engine').is_dir():
     sys.path[:0] = [str(root),str(root / 'services/placement_engine')]
 
-from kafka import KafkaConsumer, KafkaProducer
+from kafka import KafkaConsumer, KafkaProducer, TopicPartition
 from kafka.admin import KafkaAdminClient, NewTopic
 
 from config_util import load_config
@@ -28,6 +28,92 @@ from ml_model import MlPredictor
 from runtime import DecisionLoop
 from seed import seed_cloud
 from stream_processor import WindowAggregator
+from processing import publish_and_commit
+
+
+def checkpoint_replay(cfg, admin, producer, spark, cloud, edge, clock):
+    """Real broker close/recreate after an injected precommit metrics failure."""
+    topic = cfg['kafka']['topic']+'-checkpoint'
+    admin.create_topics([NewTopic(topic,1,1)])
+    partition = TopicPartition(topic,0)
+    group = 'checkpoint-'+uuid4().hex
+    trace = SeededWorkload(cfg,clock,'checkpoint-fixture-v1')
+    a,b = trace.next_event(),trace.next_event()
+    conflict = dict(a,dataset_id='ds_0008' if a['dataset_id']!='ds_0008' else 'ds_0007')
+    duplicate_key = event_bytes(a).replace(b'"version":1',b'"version":2,"version":1')
+    assert duplicate_key != event_bytes(a)
+    payloads = [event_bytes(a),b'not-json',event_bytes(a),event_bytes(conflict),duplicate_key,event_bytes(b)]
+    for raw in payloads:
+        producer.send(topic,value=raw).get(timeout=15)
+    producer.flush(timeout=15)
+
+    def connect():
+        c = KafkaConsumer(bootstrap_servers=cfg['kafka']['bootstrap_servers'],
+            group_id=group,auto_offset_reset='earliest',enable_auto_commit=False)
+        c.assign([partition])
+        return c
+
+    def receive(c):
+        gate,batch,count = EventGate(cfg,edge.redis()),[],0
+        deadline = time.monotonic()+30
+        while count<len(payloads) and time.monotonic()<deadline:
+            for messages in c.poll(timeout_ms=500,max_records=len(payloads)-count).values():
+                for message in messages:
+                    count += 1
+                    event = gate.accept(message.value,clock+1)
+                    if event:
+                        batch.append(event)
+        assert count==6 and (gate.accepted,gate.invalid,gate.duplicates,gate.conflicts)==(2,3,1,1)
+        return gate,batch
+
+    def fresh_loop():
+        return DecisionLoop(cfg,cloud,edge,WindowAggregator(spark),MlPredictor(spark,cfg['ml']['min_samples']))
+
+    class UnavailableMetrics:
+        def publish(self,_snapshot):
+            raise RuntimeError('injected precommit metrics failure')
+
+    first = connect()
+    try:
+        gate,batch = receive(first)
+        first_loop = fresh_loop()
+        try:
+            publish_and_commit(first,first_loop,UnavailableMetrics(),gate,batch,clock+1,0)
+        except RuntimeError as error:
+            assert str(error)=='injected precommit metrics failure'
+        else:
+            raise AssertionError('Injected failure did not stop commit')
+        assert first.committed(partition) is None
+        assert first_loop.cycle_id==1
+    finally:
+        first.close(autocommit=False)
+    second = connect()
+    try:
+        gate,batch = receive(second)
+        snapshot = publish_and_commit(second,fresh_loop(),MetricsPublisher(cfg,edge.redis()),
+                                      gate,batch,clock+1,0,clock_mode='checkpoint-replay')
+        assert second.committed(partition)==6
+        assert snapshot['served']==2 and snapshot['received_total']==6
+    finally:
+        second.close(autocommit=False)
+    third = connect()
+    try:
+        assert third.committed(partition)==third.position(partition)==6
+        assert not third.poll(timeout_ms=1000,max_records=6)
+    finally:
+        third.close(autocommit=False)
+    edge.clear()
+    prefix = cfg['metrics']['redis_key_prefix']
+    edge.redis().delete(prefix+':metrics:latest',prefix+':metrics:history',prefix+':invalid-events')
+    return {'status':'passed','transport':'actual Kafka offsets plus Spark/Redis effects',
+            'records_per_attempt':6,'attempts':2,'accepted_per_attempt':2,'invalid_per_attempt':3,
+            'duplicates_per_attempt':1,'conflicts_per_attempt':1,'no_commit_after_metrics_failure':True,
+            'first_decision_cycle_completed_before_failure':True,'replayed_decision_served':snapshot['served'],
+            'fresh_consumer_replayed_all_uncommitted_records':True,'committed_next_offset':6,
+            'fresh_consumer_after_commit_received_none':True,'replay_gate_stats':gate.stats(),
+            'limits':'Consumer close/recreate, not an OS-process crash or durable app-state restore. '
+                     'Side effects may repeat before offset commit; process-local dedup resets. '
+                     'No exactly-once Kafka/Redis transaction or durable predictor checkpoint.'}
 
 
 def demonstrate(cfg):
@@ -51,6 +137,7 @@ def demonstrate(cfg):
             group_id='core-demo-'+uuid4().hex,auto_offset_reset='earliest',enable_auto_commit=False)
         producer = KafkaProducer(bootstrap_servers=cfg['kafka']['bootstrap_servers'],acks='all')
         clock = 1700000000.0
+        checkpoint = checkpoint_replay(cfg,admin,producer,spark,cloud,edge,clock)
         trace = SeededWorkload(cfg,clock,'core06-fixture-v1')
         snapshots,wire,received = [],[],0
         for cycle in range(6):
@@ -74,10 +161,8 @@ def demonstrate(cfg):
                         if event:
                             batch.append(event)
             assert received == expected and len(batch)==24, 'Kafka/event counts do not reconcile'
-            snapshot = loop.cycle(batch,clock+cycle+1,events[-1]['phase'])
-            snapshot.update(clock_mode='seeded-event-time-replay',recorded_at=time.time(),
-                            accepted_total=gate.accepted,invalid_total=gate.invalid,duplicates_total=gate.duplicates)
-            metrics.publish(snapshot)
+            snapshot = publish_and_commit(consumer,loop,metrics,gate,batch,clock+cycle+1,
+                events[-1]['phase'],clock_mode='seeded-event-time-replay',recorded_at=time.time())
             snapshots.append(snapshot)
             edge.redis().set(cfg['metrics']['redis_key_prefix']+':workload:phase',json.dumps({
                 'phase':events[-1]['phase'], 'hot_set':trace.phase_order(events[-1]['phase'])[:2]}))
@@ -102,6 +187,7 @@ def demonstrate(cfg):
             'received':received,'accepted':gate.accepted,'invalid':gate.invalid,'duplicates':gate.duplicates,
             'spark_version':spark.version,'python_version':platform.python_version(),
             'snapshots':snapshots,
+            'checkpoint_replay':checkpoint,
             'limits':'Six development cycles, not a benchmark or ML improvement claim. '
                      'The cloud_backend field distinguishes real HDFS from simulated filesystem storage. '
                      'Outage/recovery is a separate drill; full release acceptance remains.',
@@ -110,7 +196,7 @@ def demonstrate(cfg):
         if producer is not None:
             producer.close(timeout=10)
         if consumer is not None:
-            consumer.close()
+            consumer.close(autocommit=False)
         if admin is not None:
             admin.close()
         if spark is not None:

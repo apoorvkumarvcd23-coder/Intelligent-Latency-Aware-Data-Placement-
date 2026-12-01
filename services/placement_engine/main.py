@@ -15,6 +15,7 @@ from ml_model import MlPredictor
 from stream_processor import WindowAggregator
 from metrics import MetricsPublisher
 from runtime import DecisionLoop
+from processing import publish_and_commit
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(name)s: %(message)s')
 log = logging.getLogger('engine')
@@ -33,7 +34,7 @@ def connect_consumer(cfg):
         try:
             return KafkaConsumer(cfg['kafka']['topic'],
                 bootstrap_servers=cfg['kafka']['bootstrap_servers'],
-                auto_offset_reset='latest', enable_auto_commit=True,
+                auto_offset_reset='latest', enable_auto_commit=False,
                 group_id='placement-engine',consumer_timeout_ms=1000)
         except Exception:
             log.warning('Kafka not ready; retry %d',attempt+1)
@@ -67,9 +68,8 @@ def main():
                         if event:
                             batch.append(event)
             phase = batch[-1]['phase'] if batch else -1
-            snapshot = loop.cycle(batch,time.time(),phase)
-            snapshot.update(clock_mode='live',accepted_total=gate.accepted,invalid_total=gate.invalid,duplicates_total=gate.duplicates)
-            metrics.publish(snapshot)
+            snapshot = publish_and_commit(consumer,loop,metrics,gate,batch,time.time(),phase,
+                                          clock_mode='live')
             log.info('cycle=%d accepted=%d invalid=%d duplicate=%d backend=%s model=%s',
                      snapshot['cycle'],gate.accepted,gate.invalid,gate.duplicates,cloud.backend,snapshot['predictor_active'])
             if snapshot['cycle'] % 20 == 0:
@@ -78,7 +78,7 @@ def main():
         log.info('Stopping placement engine')
     finally:
         if consumer is not None:
-            consumer.close()
+            consumer.close(autocommit=False)
         if spark is not None:
             spark.stop()
         if edge is not None:
