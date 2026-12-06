@@ -25,6 +25,12 @@ jobs:
           done
       - run: pip install -r requirements-dev.txt
       - run: python -m pytest -q
+      - name: Fresh-process seeded traces and deterministic rank ties
+        run: python scripts/check_reproducibility.py --artifacts artifacts/reproducibility
+      - uses: actions/upload-artifact@v4
+        with:
+          name: placement-reproducibility-evidence
+          path: artifacts/reproducibility/*
       - run: python -m compileall -q common services scripts
       - run: docker compose config --quiet && docker compose -f compose.core-demo.yml config --quiet && docker compose -f compose.hdfs-demo.yml config --quiet
   integration:

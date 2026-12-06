@@ -179,11 +179,15 @@ def demonstrate(cfg):
                     assert abs(snapshot[field]-expected)<1e-9
             assert abs(snapshot['avg_latency_ms']-snapshot['measured_io_ms_avg']-snapshot['modelled_tier_latency_ms_avg'])<1e-9
         assert edge.redis().llen(cfg['metrics']['redis_key_prefix']+':invalid-events')==3
+        replay = SeededWorkload(cfg,clock,'core06-fixture-v1')
+        assert wire == [event_bytes(replay.next_event()) for _ in range(144)]
         return {
             'integration':'actual Kafka broker, local Spark SQL/MLlib and Redis; no model/service mocks',
             'cloud_backend':cloud.backend,'hdfs_integration':cloud.backend == 'hdfs',
             'clock':'fixed historical event-time replay, not paced live traffic',
             'seed':17,'trace_sha256':hashlib.sha256(b'\n'.join(wire)).hexdigest(),
+            'trace_replay':{'same_fixed_inputs_match':True,'event_count':144,
+                            'start':clock,'run_id':'core06-fixture-v1'},
             'received':received,'accepted':gate.accepted,'invalid':gate.invalid,'duplicates':gate.duplicates,
             'spark_version':spark.version,'python_version':platform.python_version(),
             'snapshots':snapshots,

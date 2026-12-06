@@ -13,6 +13,18 @@ through December; no measured improvement is claimed before the experiment.
 
 ## Source-grounded starting point
 
+### XL04 fixed-input replay and deterministic buffer order - 6 December 2026
+
+L04 now has an executable fresh-process check and retained canonical wire traces.
+Three seeds are each checked across three Python hash seeds and two input/global
+RNG variants. Tied EMA/static ML scores keep lexical dataset-ID ordering.
+The model input buffer sorts dataset IDs before truncating a partial window;
+permuted input previously retained different samples. Native checks do not train
+Spark; actual Kafka/Spark/Redis service jobs independently match the same seed17
+wire bytes. See [explicit replay inputs](CORE_RUNBOOK.md#reproducibility--xl04).
+Model persistence, numerical learned-model reproducibility and fair benchmarks
+remain L05/L07/full December gates.
+
 ### XL03 event isolation and replay accounting - 2 December 2026
 
 L03 rejects duplicate JSON fields and conflicting content for a remembered event

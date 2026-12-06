@@ -33,7 +33,9 @@ class MlPredictor:
 
     def add_training_samples(self, prev_features: dict, observed_counts: dict):
         """Pair last cycle's features with the count we just observed (the label)."""
-        for ds, feats in prev_features.items():
+        # Stable order also decides which samples survive bounded truncation.
+        for ds in sorted(prev_features):
+            feats = prev_features[ds]
             label = float(observed_counts.get(ds, 0))
             self.samples.append(list(feats) + [label])
         if len(self.samples) > self.max_buffer:

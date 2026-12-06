@@ -1,5 +1,54 @@
 # Placement core: reproducible safety and integration
 
+## Reproducibility — XL04
+
+Install the existing requirements-dev.txt in an isolated Python environment, then:
+
+```powershell
+python scripts/check_reproducibility.py --artifacts artifacts/reproducibility
+```
+
+Use a new directory. The checker starts eighteen fresh Python processes:
+seeds7/17/29 × PYTHONHASHSEED1/7/123 × two input-order/global-RNG variants.
+All six runs for one seed must produce exactly equal canonical event bytes,
+phase hot sets, tied EMA/static-ML rankings and retained training-buffer rows.
+Three seeds produce three retained JSONL trace files and a JSON report with
+hashes, selected configuration, Python/NumPy versions and process variants.
+No Kafka, Spark, Redis, HDFS, Docker, network or model training is needed.
+Native evidence is [recorded separately](reproducibility-native-2026-12-06.json).
+
+The replay inputs are dataset count/size, workload configuration, event count,
+explicit start timestamp and run ID. Defaults are the existing core-demo profile,
+144 events, start1700000000 and run ID core06-fixture-v1. Configure count1–4096,
+start and run ID with `--count`, `--start`, `--run-id`. Canonical trace bytes
+join `event_bytes` values with LF and **no final newline**. The seed17 default
+hash is e4537409e61621a212b3e8b6585b3a6c5c3daa9a823f4a97628c39cdc52f9841,
+matching the existing actual-service phase trace. Each service demo independently
+reconstructs that trace and compares every payload before writing its report.
+CI retains the new trace/report artifact plus both existing service artifacts.
+
+A seed alone is insufficient for byte-identical event replay. The live generator
+intentionally chooses wall time and a new run ID so restarts have distinct event
+IDs; that behavior is unchanged. A different start/run ID changes timestamps/IDs
+while retaining the seeded access pattern. Version changes may alter RNG output:
+compare retained hashes and record the new environment rather than silently
+updating an old trace's expected hash.
+
+Equal finite prediction scores use ascending lexical dataset IDs. Static ML
+ranking excludes NaN and infinities; this is not model inference. Training samples
+are appended in ascending dataset-ID order within each observation window,
+then the newest max_buffer rows are retained. Thus partial-window truncation
+has deterministic ID preference; it is not fair sampling. Existing DecisionLoop
+already supplied sorted features; the fix makes the model input API independent
+of caller dictionary order and preserves inputs.
+
+Native tests use no Spark model. The actual-service jobs still train MLlib and
+verify real decisions, but do not prove identical floating-point coefficients,
+predictions, execution times or I/O across hosts. Tiny three-seed traces and
+exact tie checks are L04 evidence, not L05 persistence, L07 fair EMA/ML/LRU
+benchmarking, durable checkpoints or full v1 acceptance. Native Docker is
+unavailable on the verified host; service evidence is labelled Linux CI.
+
 ## Event isolation and replay — XL03
 
 Event version1 retains its exact field set and 4096-byte parser limit; duplicate

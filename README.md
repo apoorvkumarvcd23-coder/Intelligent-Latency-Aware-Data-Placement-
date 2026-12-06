@@ -2,6 +2,14 @@
 
 ## December 2026 delivery
 
+**6 December: fresh-process reproducibility and stable training-buffer inputs.**
+An offline checker retains canonical traces for three seeds and compares eighteen
+fresh processes with different hash seeds, input orders and global RNG states.
+The training buffer now sorts dataset IDs before bounded truncation; exact-score
+EMA/ML ranking ties retain lexical ID ordering. See [replay inputs and limits](docs/CORE_RUNBOOK.md#reproducibility--xl04)
+and [native evidence](docs/reproducibility-native-2026-12-06.json).
+This does not claim repeatable learned Spark coefficients or a fair benchmark.
+
 **2 December: event conflicts, diagnostic isolation and explicit Kafka commits.**
 Duplicate JSON fields are rejected; remembered IDs distinguish exact replay from
 conflicting content. Bounded process-local dedup and diagnostic failures have

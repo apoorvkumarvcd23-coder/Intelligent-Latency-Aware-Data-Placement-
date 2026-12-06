@@ -33,6 +33,7 @@ and [runbook](CORE_RUNBOOK.md). Cloud storage for that replay was simulated.
 | Source read failure preserves the previous edge set | `PlacementEngine.reconcile` | Prepare-before-evict failure regression |
 | Each miss performs current I/O; modelled tier latency is separately labelled | `serve`, `DecisionLoop`, dashboard | Changed bytes/repeated miss checks and exact metric decomposition |
 | Seeded trace, phase rotation and ranking are stable | `SeededWorkload`, EMA/ML ranking | Exact replay inputs, separate run IDs, tie ordering |
+| Reproducibility survives process hash/input-order changes; training-buffer truncation is stable | `scripts/check_reproducibility.py`, `MlPredictor.add_training_samples` | Three new cases in `tests/test_reproducibility.py`; 18 fresh processes retain three byte-hashed traces and equal-score rankings, excluding nonfinite ML scores. Service demos separately replay the exact seed17 wire trace; this is not learned-model coefficient equality |
 | Malformed/unknown/stale events do not reach placement | `parse_event`, `EventGate` | Raw JSON/UTF-8/size/version/time/ID cases; bounded digest-only rejection list and dedup |
 | Forecasts are scored against later accepted events | `DecisionLoop` | Prior-set unit check and independently recomputed integration snapshot scores |
 | Kafka, Spark SQL/MLlib, Redis and dashboard are exercised together | `demo_integration.py`, `check_dashboard.py`, CI | Passing workflow JSON report and actual browser screenshot artifact required |
