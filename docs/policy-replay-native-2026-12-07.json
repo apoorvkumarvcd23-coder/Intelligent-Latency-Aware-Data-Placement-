@@ -1,0 +1,163 @@
+{
+  "scope": "Offline modelled tier cost. Excludes measured storage IO and migration time. No MLlib comparison.",
+  "python": "3.12.13",
+  "numpy": "1.26.4",
+  "config_sha256": "6e42083017022e7e95170cceb86bbd40ad3ab729620aa20bf5bc0464dd482d90",
+  "capacity_datasets": 2,
+  "events_per_decision": 24,
+  "phases_per_seed": 12,
+  "edge_tier_ms": 2.0,
+  "cloud_tier_ms": 80.0,
+  "initial_cache": [
+    "ds_0001",
+    "ds_0002"
+  ],
+  "mean_modelled_ms": {
+    "fixed": 57.358333333333334,
+    "ema": 44.520833333333336,
+    "lru": 8.825
+  },
+  "ema_reduction_vs_fixed_pct": 22.381229115211386,
+  "observations": [
+    {
+      "seed": 7,
+      "events": 576,
+      "trace_sha256": "a92496c06a70c5f4a45b9b5a35ac30eb0f7b0d7513a368718295c50aec6a6885",
+      "policies": {
+        "fixed": {
+          "hits": 256,
+          "misses": 320,
+          "hit_rate": 0.4444444444444444,
+          "promotions": 0,
+          "modelled_mean_access_ms": 45.333333333333336
+        },
+        "ema": {
+          "hits": 262,
+          "misses": 314,
+          "hit_rate": 0.4548611111111111,
+          "promotions": 15,
+          "modelled_mean_access_ms": 44.520833333333336
+        },
+        "lru": {
+          "hits": 531,
+          "misses": 45,
+          "hit_rate": 0.921875,
+          "promotions": 45,
+          "modelled_mean_access_ms": 8.09375
+        }
+      }
+    },
+    {
+      "seed": 11,
+      "events": 576,
+      "trace_sha256": "746bd1915f5f62781683297c4007dac17dfe022b841587ea16afc25908d88b1e",
+      "policies": {
+        "fixed": {
+          "hits": 145,
+          "misses": 431,
+          "hit_rate": 0.2517361111111111,
+          "promotions": 0,
+          "modelled_mean_access_ms": 60.364583333333336
+        },
+        "ema": {
+          "hits": 278,
+          "misses": 298,
+          "hit_rate": 0.4826388888888889,
+          "promotions": 13,
+          "modelled_mean_access_ms": 42.354166666666664
+        },
+        "lru": {
+          "hits": 522,
+          "misses": 54,
+          "hit_rate": 0.90625,
+          "promotions": 54,
+          "modelled_mean_access_ms": 9.3125
+        }
+      }
+    },
+    {
+      "seed": 17,
+      "events": 576,
+      "trace_sha256": "8f14d946718b3d34a9637910fe6eb81f8cf1c059c1132b05e04f21a2941d421a",
+      "policies": {
+        "fixed": {
+          "hits": 150,
+          "misses": 426,
+          "hit_rate": 0.2604166666666667,
+          "promotions": 0,
+          "modelled_mean_access_ms": 59.6875
+        },
+        "ema": {
+          "hits": 259,
+          "misses": 317,
+          "hit_rate": 0.4496527777777778,
+          "promotions": 15,
+          "modelled_mean_access_ms": 44.927083333333336
+        },
+        "lru": {
+          "hits": 526,
+          "misses": 50,
+          "hit_rate": 0.9131944444444444,
+          "promotions": 50,
+          "modelled_mean_access_ms": 8.770833333333334
+        }
+      }
+    },
+    {
+      "seed": 23,
+      "events": 576,
+      "trace_sha256": "8cbe7e91b084d00811d0fad5599e239194602cab54ffc328161ab4299bbdfdbd",
+      "policies": {
+        "fixed": {
+          "hits": 145,
+          "misses": 431,
+          "hit_rate": 0.2517361111111111,
+          "promotions": 0,
+          "modelled_mean_access_ms": 60.364583333333336
+        },
+        "ema": {
+          "hits": 258,
+          "misses": 318,
+          "hit_rate": 0.4479166666666667,
+          "promotions": 15,
+          "modelled_mean_access_ms": 45.0625
+        },
+        "lru": {
+          "hits": 539,
+          "misses": 37,
+          "hit_rate": 0.9357638888888888,
+          "promotions": 37,
+          "modelled_mean_access_ms": 7.010416666666667
+        }
+      }
+    },
+    {
+      "seed": 29,
+      "events": 576,
+      "trace_sha256": "c1b886896e94810c02526ef3065a7b5fbcdc55802734391419b3d5bdf8667e5b",
+      "policies": {
+        "fixed": {
+          "hits": 140,
+          "misses": 436,
+          "hit_rate": 0.24305555555555555,
+          "promotions": 0,
+          "modelled_mean_access_ms": 61.041666666666664
+        },
+        "ema": {
+          "hits": 253,
+          "misses": 323,
+          "hit_rate": 0.4392361111111111,
+          "promotions": 18,
+          "modelled_mean_access_ms": 45.739583333333336
+        },
+        "lru": {
+          "hits": 510,
+          "misses": 66,
+          "hit_rate": 0.8854166666666666,
+          "promotions": 66,
+          "modelled_mean_access_ms": 10.9375
+        }
+      }
+    }
+  ]
+}

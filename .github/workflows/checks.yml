@@ -27,6 +27,8 @@ jobs:
       - run: python -m pytest -q
       - name: Fresh-process seeded traces and deterministic rank ties
         run: python scripts/check_reproducibility.py --artifacts artifacts/reproducibility
+      - name: Replay fixed, EMA and LRU placement on the same traces
+        run: python scripts/bench_policy_replay.py --output artifacts/reproducibility/policy-replay.json
       - uses: actions/upload-artifact@v4
         with:
           name: placement-reproducibility-evidence
