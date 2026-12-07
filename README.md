@@ -2,6 +2,8 @@
 
 ## December 2026 delivery
 
+**7 December: local v1 acceptance.** See the [release runbook and claim ledger](docs/LOCAL_RELEASE.md) for Kafka restart, real HDFS recovery, model persistence, and a scored comparison against fixed, EMA and LRU placement.
+
 **6 December: fresh-process reproducibility and stable training-buffer inputs.**
 An offline checker retains canonical traces for three seeds and compares eighteen
 fresh processes with different hash seeds, input orders and global RNG states.
@@ -35,8 +37,8 @@ and [native verification](docs/config-native-2026-11-22.json).
 
 **Bounded core audited — 17 November 2026.** The [core acceptance and claim
 ledger](docs/CORE_ACCEPTANCE.md) separates real service evidence, native checks
-and remaining scope. The v0.1.0 core tag is available; fair benchmarks and full
-v1.0.0 remain December gates.
+and remaining scope. The v0.1.0 core tag was available at the time; fair benchmarks and full
+v1.0.0 were December gates.
 
 The December v1 target hardens the existing placement lab with automated tests, strict backend policies and reproducible evaluation. WAN latency remains explicitly modelled.
 
