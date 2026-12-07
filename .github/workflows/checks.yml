@@ -59,6 +59,8 @@ jobs:
         run: |
           docker compose -f compose.core-demo.yml run --rm --no-deps demo python demo_model_checkpoint.py train --root /artifacts/model-checkpoint --evidence /artifacts/model-checkpoint.json
           docker compose -f compose.core-demo.yml run --rm --no-deps demo python demo_model_checkpoint.py reload --root /artifacts/model-checkpoint --evidence /artifacts/model-checkpoint.json
+      - name: Compare MLlib, EMA, LRU and fixed placement on future windows
+        run: docker compose -f compose.core-demo.yml run --rm --no-deps demo python bench_mllib.py --config /app/config/core-demo.yaml --output /artifacts/mllib-policy-benchmark.json
       - name: Actual dashboard screenshot
         run: python scripts/check_dashboard.py --log-image
       - uses: actions/upload-artifact@v4
@@ -68,6 +70,7 @@ jobs:
           path: |
             artifacts/placement-core.json
             artifacts/model-checkpoint.json
+            artifacts/mllib-policy-benchmark.json
             artifacts/placement-dashboard.png
       - name: Stop only this run's disposable stack
         if: always()
