@@ -77,6 +77,9 @@ def render():
     cols = st.columns(4)
     cols[0].metric("Edge storage used", f"{latest['edge_count']}/{latest['capacity']}",
                    f"{latest['storage_util'] * 100:.0f}%")
+    cached_bytes = latest.get('cached_payload_bytes')
+    if cached_bytes is not None:
+        cols[0].caption(f"Cached payload: {cached_bytes:,} bytes")
     cols[1].metric("Migrations (total)", f"{latest['migrations_total']}",
                    f"+{latest['migrations_cycle']} this cycle")
     cols[2].metric("Migration overhead", f"{latest['migration_bytes_total'] / 1024:.0f} KB moved")
@@ -98,8 +101,11 @@ def render():
 
     left, right = st.columns(2)
     with left:
-        st.subheader("Modelled tier/WAN + measured I/O (ms)")
-        st.line_chart(df[["avg_latency_ms"]])
+        st.subheader("Modelled tier cost and measured storage I/O (ms)")
+        latency_columns = ['modelled_tier_latency_ms_avg', 'measured_io_ms_avg']
+        st.line_chart(df.reindex(columns=latency_columns).rename(columns={
+            latency_columns[0]: 'Modelled tier cost', latency_columns[1]: 'Measured I/O',
+        }))
         st.subheader("Cache hit rate")
         st.line_chart(df[["cache_hit_rate"]])
     with right:

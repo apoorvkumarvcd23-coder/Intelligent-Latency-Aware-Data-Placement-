@@ -238,6 +238,17 @@ def test_atomic_edge_capacity_and_membership_repair(cfg):
         assert cache.get('ds_0008') is None
 
 
+def test_inventory_uses_stored_lengths_and_ignores_stale_members_and_orphans(cfg):
+    client = fakeredis.FakeRedis()
+    cache = EdgeCache(cfg, client)
+    cache.put('ds_0001', b'abc')
+    cache.put('ds_0002', b'different-length')
+    assert cache.inventory() == {'ds_0001': 3, 'ds_0002': 16}
+    client.delete(cache._data_key('ds_0002'))
+    client.set(cache._data_key('ds_0003'), b'orphan')
+    assert cache.inventory() == {'ds_0001': 3}
+
+
 def test_reconcile_deduplicates_and_preserves_cache_on_failed_cloud_read(cfg):
     cloud, cache = CloudStore(cfg), EdgeCache(cfg,fakeredis.FakeRedis())
     seed_cloud(cloud,cfg)

@@ -173,6 +173,10 @@ def demonstrate(cfg):
         assert len({s['phase'] for s in snapshots}) == 3
         for snapshot in snapshots:
             assert snapshot['edge_count']<=snapshot['capacity']==2
+            sizes = snapshot['cached_payload_bytes_by_dataset']
+            assert sorted(sizes) == snapshot['edge_members']
+            assert all(size == 1024 for size in sizes.values())
+            assert snapshot['cached_payload_bytes'] == sum(sizes.values())
             for field,previous in [('ema_hitrate','previous_ema_hot_set'),('ml_hitrate','previous_ml_hot_set')]:
                 if snapshot[previous] is not None:
                     expected = sum(n for ds,n in snapshot['observed_counts'].items() if ds in snapshot[previous])/24

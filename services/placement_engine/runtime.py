@@ -69,6 +69,7 @@ class DecisionLoop:
         active_ml = mode != 'ema' and bool(ml_top)
         active = ml_top if active_ml else ema_top
         recon = self.engine.reconcile(active)
+        inventory = self.edge.inventory()
         duration = max(time.perf_counter()-started,0.000001)
         snapshot = {
             'ts':now,'recorded_at':time.time(),'cycle':self.cycle_id,'served':served,
@@ -78,13 +79,14 @@ class DecisionLoop:
             'latency_semantics':'modelled tier/WAN plus measured Redis/filesystem/HDFS I/O; no WAN delay sleep',
             'cache_hit_rate':hits/served if served else 0,
             'throughput_eps':served/duration,'bandwidth_kbps':cloud_bytes/1024/duration,
-            'storage_util':self.engine.storage_utilization(),'edge_count':self.edge.count(),
+            'storage_util':len(inventory)/self.engine.capacity,'edge_count':len(inventory),
+            'cached_payload_bytes':sum(inventory.values()), 'cached_payload_bytes_by_dataset':inventory,
             'capacity':self.engine.capacity,**recon,
             'migrations_total':self.engine.migrations_total,
             'migration_bytes_total':self.engine.migration_bytes_total,
             'ema_hitrate':ema_hr,'ml_hitrate':ml_hr,
             'previous_ema_hot_set':old_ema,'previous_ml_hot_set':old_ml,
-            'ema_hot_set':ema_top,'ml_hot_set':ml_top,'edge_members':sorted(self.edge.members()),
+            'ema_hot_set':ema_top,'ml_hot_set':ml_top,'edge_members':sorted(inventory),
             'observed_counts':batch_counts,'predictor_active':'ml' if active_ml else 'ema',
             'ml_ready':self.ml.ready(),'ml_samples':len(self.ml.samples),'ml_training_failed':training_failed,
             'cloud_backend':self.cloud.backend,'cloud_policy':self.cloud.policy,

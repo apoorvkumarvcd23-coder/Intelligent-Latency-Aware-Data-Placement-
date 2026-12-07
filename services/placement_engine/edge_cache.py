@@ -24,6 +24,17 @@ local value = redis.call('GET', KEYS[2])
 if not value then redis.call('SREM', KEYS[1], ARGV[1]) end
 return value
 '''
+INVENTORY = '''
+local result = {}
+for _, member in ipairs(redis.call('SMEMBERS', KEYS[1])) do
+  local size = redis.call('STRLEN', ARGV[1] .. member)
+  if size > 0 then
+    table.insert(result, member)
+    table.insert(result, size)
+  end
+end
+return result
+'''
 
 
 class EdgeCache:
@@ -51,6 +62,11 @@ class EdgeCache:
 
     def count(self) -> int:
         return int(self.r.scard(self.members_key))
+
+    def inventory(self) -> dict:
+        """Read membership and actual stored byte lengths in one Redis operation."""
+        entries = self.r.eval(INVENTORY, 1, self.members_key, self.data_prefix)
+        return {entries[i].decode(): int(entries[i + 1]) for i in range(0, len(entries), 2)}
 
     def put(self, ds: str, data: bytes):
         if not isinstance(data, bytes) or not 1 <= len(data) <= 1024**2:

@@ -32,6 +32,7 @@ with sync_playwright() as api:
             if args.backend == 'degraded':
                 page.get_by_test_id('stAlert').filter(has_text='DEGRADED verified mirror').wait_for()
             page.get_by_role('heading',name='Edge cache vs ground-truth hot set').wait_for()
+            page.get_by_text('Cached payload:', exact=False).wait_for()
             page.locator('[data-testid="stVegaLiteChart"] canvas').last.wait_for(timeout=30000)
             assert not page.locator('[data-testid="stException"]').count()
             path = args.output
