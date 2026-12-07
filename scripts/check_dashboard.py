@@ -9,6 +9,7 @@ from playwright.sync_api import sync_playwright
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--empty',action='store_true')
+parser.add_argument('--stale',action='store_true')
 parser.add_argument('--log-image',action='store_true')
 parser.add_argument('--backend',choices=['simulated','hdfs','degraded'],default='simulated')
 parser.add_argument('--clock',default='seeded-event-time-replay')
@@ -33,6 +34,8 @@ with sync_playwright() as api:
                 page.get_by_test_id('stAlert').filter(has_text='DEGRADED verified mirror').wait_for()
             page.get_by_role('heading',name='Edge cache vs ground-truth hot set').wait_for()
             page.get_by_text('Cached payload:', exact=False).wait_for()
+            if args.stale:
+                page.get_by_test_id('stAlert').filter(has_text='Stale metrics').wait_for()
             page.locator('[data-testid="stVegaLiteChart"] canvas').last.wait_for(timeout=30000)
             assert not page.locator('[data-testid="stException"]').count()
             path = args.output

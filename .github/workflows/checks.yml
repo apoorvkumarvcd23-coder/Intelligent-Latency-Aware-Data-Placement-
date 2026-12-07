@@ -65,6 +65,12 @@ jobs:
         run: docker compose -f compose.core-demo.yml run --rm --no-deps demo python demo_engine_restart.py --config /app/config/core-demo.yaml --output /artifacts/engine-restart.json
       - name: Actual dashboard screenshot
         run: python scripts/check_dashboard.py --log-image
+      - name: Browser marks old placement metrics as stale
+        run: |
+          docker compose -f compose.core-demo.yml exec -T redis redis-cli --raw GET core06:metrics:latest \
+            | python -c 'import json,sys; data=json.load(sys.stdin); data["recorded_at"]=0; print(json.dumps(data))' \
+            | docker compose -f compose.core-demo.yml exec -T redis redis-cli -x SET core06:metrics:latest
+          python scripts/check_dashboard.py --stale --output artifacts/placement-stale.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -77,6 +83,7 @@ jobs:
             artifacts/engine-first.log
             artifacts/engine-replacement.log
             artifacts/placement-dashboard.png
+            artifacts/placement-stale.png
       - name: Stop only this run's disposable stack
         if: always()
         run: docker compose -f compose.core-demo.yml down -v --remove-orphans
