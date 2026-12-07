@@ -96,6 +96,9 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:4040:4040"
+    environment:
+      PLACEMENT_MODEL_DIR: /app/model_store
+    stop_grace_period: 45s
     volumes:
       - ./config:/app/config:ro
       - cloud_sim:/data/cloud           # simulated-cloud fallback store

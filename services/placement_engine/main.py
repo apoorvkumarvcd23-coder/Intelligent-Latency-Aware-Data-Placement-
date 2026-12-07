@@ -1,5 +1,6 @@
 """Kafka polling -> validated events -> local Spark/MLlib decision cycles."""
 import logging
+import os
 import signal
 import time
 
@@ -12,6 +13,7 @@ from hdfs_client import CloudStore
 from edge_cache import EdgeCache
 from seed import seed_cloud
 from ml_model import MlPredictor
+from model_checkpoint import ModelCheckpoint
 from stream_processor import WindowAggregator
 from metrics import MetricsPublisher
 from runtime import DecisionLoop
@@ -44,7 +46,7 @@ def connect_consumer(cfg):
 
 def main():
     cfg = load_config()  # fail before opening services
-    spark = consumer = edge = None
+    spark = consumer = edge = model = checkpoint = None
     def stop(_signum,_frame):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM,stop)
@@ -54,7 +56,15 @@ def main():
         edge.redis().ping()
         seed_cloud(cloud,cfg)
         edge.clear()  # explicitly documented fresh-cache startup, not durable replay
-        loop = DecisionLoop(cfg,cloud,edge,WindowAggregator(spark),MlPredictor(spark,cfg['ml']['min_samples']))
+        model = MlPredictor(spark,cfg['ml']['min_samples'])
+        model_directory = os.environ.get('PLACEMENT_MODEL_DIR')
+        if model_directory and cfg['placement']['predictor'] != 'ema':
+            checkpoint = ModelCheckpoint(model_directory, cfg, spark.version)
+            try:
+                checkpoint.restore(model)
+            except Exception:
+                log.exception('Could not restore MLlib model; starting with EMA')
+        loop = DecisionLoop(cfg,cloud,edge,WindowAggregator(spark),model)
         metrics,gate = MetricsPublisher(cfg,edge.redis()),EventGate(cfg,edge.redis())
         consumer = connect_consumer(cfg)
         interval = cfg['placement']['decision_interval_seconds']
@@ -76,6 +86,11 @@ def main():
                 cloud.revalidate()
     except KeyboardInterrupt:
         log.info('Stopping placement engine')
+        if checkpoint is not None and model.trained_here:
+            try:
+                checkpoint.publish(model)
+            except Exception:
+                log.exception('Could not save MLlib model on graceful stop')
     finally:
         if consumer is not None:
             consumer.close(autocommit=False)

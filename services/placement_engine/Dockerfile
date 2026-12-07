@@ -16,6 +16,7 @@ COPY services/placement_engine/ .
 COPY common/ ./common/
 COPY scripts/demo_integration.py ./demo_integration.py
 COPY scripts/demo_hdfs.py ./demo_hdfs.py
+COPY scripts/demo_model_checkpoint.py ./demo_model_checkpoint.py
 RUN mkdir -p /data/cloud /app/model_store
 
 ENV PYSPARK_PYTHON=python3 \
