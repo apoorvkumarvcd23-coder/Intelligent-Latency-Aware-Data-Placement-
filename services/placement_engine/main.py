@@ -92,12 +92,17 @@ def main():
             except Exception:
                 log.exception('Could not save MLlib model on graceful stop')
     finally:
-        if consumer is not None:
-            consumer.close(autocommit=False)
-        if spark is not None:
-            spark.stop()
-        if edge is not None:
-            edge.redis().close()
+        cleanup = (
+            ('Kafka', (lambda: consumer.close(autocommit=False)) if consumer is not None else None),
+            ('Spark', spark.stop if spark is not None else None),
+            ('Redis', edge.redis().close if edge is not None else None),
+        )
+        for name, close in cleanup:
+            if close is not None:
+                try:
+                    close()
+                except Exception:
+                    log.exception('Could not close %s during shutdown', name)
 
 
 if __name__ == '__main__':

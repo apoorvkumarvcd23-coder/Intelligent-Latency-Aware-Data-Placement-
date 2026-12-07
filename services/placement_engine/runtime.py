@@ -89,6 +89,7 @@ class DecisionLoop:
             'ema_hot_set':ema_top,'ml_hot_set':ml_top,'edge_members':sorted(inventory),
             'observed_counts':batch_counts,'predictor_active':'ml' if active_ml else 'ema',
             'ml_ready':self.ml.ready(),'ml_samples':len(self.ml.samples),'ml_training_failed':training_failed,
+            'ml_model_origin':self.ml.origin,
             'cloud_backend':self.cloud.backend,'cloud_policy':self.cloud.policy,
             'cloud_degraded':self.cloud.degraded,'known_datasets':len(self.ema.scores),
             'total_datasets':self.cfg['datasets']['count'],'phase':phase,

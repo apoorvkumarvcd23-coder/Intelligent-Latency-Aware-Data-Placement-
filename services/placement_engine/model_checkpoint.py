@@ -50,6 +50,7 @@ class ModelCheckpoint:
             raise ValueError('model checkpoint requires the expected finite coefficients and intercept')
         predictor.model = candidate
         predictor.last_train_size = size
+        predictor.origin = 'restored'
         return True
 
     def publish(self, predictor):

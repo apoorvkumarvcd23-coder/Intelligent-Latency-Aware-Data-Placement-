@@ -31,6 +31,7 @@ class MlPredictor:
         self.samples = []          # list of [recent, prev, ema, recency, trend, label]
         self.last_train_size = 0
         self.trained_here = False
+        self.origin = 'none'
 
     def add_training_samples(self, prev_features: dict, observed_counts: dict):
         """Pair last cycle's features with the count we just observed (the label)."""
@@ -59,6 +60,7 @@ class MlPredictor:
         self.model = lr.fit(df)
         self.last_train_size = len(self.samples)
         self.trained_here = True
+        self.origin = 'trained'
         log.info("MLlib model trained on %d samples (R2=%.3f)",
                  self.last_train_size, self.model.summary.r2)
 

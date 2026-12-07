@@ -1,0 +1,256 @@
+{
+  "spark_version": "3.5.1",
+  "warmup_batches": 8,
+  "evaluation_batches": 16,
+  "batch_size": 24,
+  "config_sha256": "71ab1df74ab1b67ab44a019f557cf4bb2c3a123c61fa443c0dbd9d7af33e718b",
+  "observations": [
+    {
+      "seed": 7,
+      "capacity": 2,
+      "trace_sha256": "64d805647a2806796970487639dae4f7f7f6e376ff45964df822e0ca2b3c5c2c",
+      "training_rows": 39,
+      "policies": {
+        "fixed": {
+          "hits": 170,
+          "accesses": 384,
+          "promotions": 0,
+          "hit_rate": 0.4427083333333333,
+          "modelled_access_ms": 45.46875,
+          "promoted_payload_bytes": 0
+        },
+        "ema": {
+          "hits": 176,
+          "accesses": 384,
+          "promotions": 9,
+          "hit_rate": 0.4583333333333333,
+          "modelled_access_ms": 44.25,
+          "promoted_payload_bytes": 9216
+        },
+        "mllib": {
+          "hits": 207,
+          "accesses": 384,
+          "promotions": 19,
+          "hit_rate": 0.5390625,
+          "modelled_access_ms": 37.953125,
+          "promoted_payload_bytes": 19456
+        },
+        "lru": {
+          "hits": 355,
+          "accesses": 384,
+          "promotions": 29,
+          "hit_rate": 0.9244791666666666,
+          "modelled_access_ms": 7.890625,
+          "promoted_payload_bytes": 29696
+        }
+      }
+    },
+    {
+      "seed": 7,
+      "capacity": 4,
+      "trace_sha256": "64d805647a2806796970487639dae4f7f7f6e376ff45964df822e0ca2b3c5c2c",
+      "training_rows": 39,
+      "policies": {
+        "fixed": {
+          "hits": 274,
+          "accesses": 384,
+          "promotions": 0,
+          "hit_rate": 0.7135416666666666,
+          "modelled_access_ms": 24.34375,
+          "promoted_payload_bytes": 0
+        },
+        "ema": {
+          "hits": 211,
+          "accesses": 384,
+          "promotions": 16,
+          "hit_rate": 0.5494791666666666,
+          "modelled_access_ms": 37.140625,
+          "promoted_payload_bytes": 16384
+        },
+        "mllib": {
+          "hits": 234,
+          "accesses": 384,
+          "promotions": 24,
+          "hit_rate": 0.609375,
+          "modelled_access_ms": 32.46875,
+          "promoted_payload_bytes": 24576
+        },
+        "lru": {
+          "hits": 366,
+          "accesses": 384,
+          "promotions": 18,
+          "hit_rate": 0.953125,
+          "modelled_access_ms": 5.65625,
+          "promoted_payload_bytes": 18432
+        }
+      }
+    },
+    {
+      "seed": 17,
+      "capacity": 2,
+      "trace_sha256": "66b16c4cd7254b2db9049b6a061dc0148df4c87cc9d48a03872e4acffabf331f",
+      "training_rows": 36,
+      "policies": {
+        "fixed": {
+          "hits": 101,
+          "accesses": 384,
+          "promotions": 0,
+          "hit_rate": 0.2630208333333333,
+          "modelled_access_ms": 59.484375,
+          "promoted_payload_bytes": 0
+        },
+        "ema": {
+          "hits": 174,
+          "accesses": 384,
+          "promotions": 11,
+          "hit_rate": 0.453125,
+          "modelled_access_ms": 44.65625,
+          "promoted_payload_bytes": 11264
+        },
+        "mllib": {
+          "hits": 198,
+          "accesses": 384,
+          "promotions": 22,
+          "hit_rate": 0.515625,
+          "modelled_access_ms": 39.78125,
+          "promoted_payload_bytes": 22528
+        },
+        "lru": {
+          "hits": 348,
+          "accesses": 384,
+          "promotions": 36,
+          "hit_rate": 0.90625,
+          "modelled_access_ms": 9.3125,
+          "promoted_payload_bytes": 36864
+        }
+      }
+    },
+    {
+      "seed": 17,
+      "capacity": 4,
+      "trace_sha256": "66b16c4cd7254b2db9049b6a061dc0148df4c87cc9d48a03872e4acffabf331f",
+      "training_rows": 36,
+      "policies": {
+        "fixed": {
+          "hits": 193,
+          "accesses": 384,
+          "promotions": 0,
+          "hit_rate": 0.5026041666666666,
+          "modelled_access_ms": 40.796875,
+          "promoted_payload_bytes": 0
+        },
+        "ema": {
+          "hits": 261,
+          "accesses": 384,
+          "promotions": 19,
+          "hit_rate": 0.6796875,
+          "modelled_access_ms": 26.984375,
+          "promoted_payload_bytes": 19456
+        },
+        "mllib": {
+          "hits": 249,
+          "accesses": 384,
+          "promotions": 31,
+          "hit_rate": 0.6484375,
+          "modelled_access_ms": 29.421875,
+          "promoted_payload_bytes": 31744
+        },
+        "lru": {
+          "hits": 367,
+          "accesses": 384,
+          "promotions": 17,
+          "hit_rate": 0.9557291666666666,
+          "modelled_access_ms": 5.453125,
+          "promoted_payload_bytes": 17408
+        }
+      }
+    },
+    {
+      "seed": 29,
+      "capacity": 2,
+      "trace_sha256": "16b6ae9fe234c43c3bccea75ae510496389a3d1e2188cc8a962beed0375b7411",
+      "training_rows": 40,
+      "policies": {
+        "fixed": {
+          "hits": 93,
+          "accesses": 384,
+          "promotions": 0,
+          "hit_rate": 0.2421875,
+          "modelled_access_ms": 61.109375,
+          "promoted_payload_bytes": 0
+        },
+        "ema": {
+          "hits": 163,
+          "accesses": 384,
+          "promotions": 15,
+          "hit_rate": 0.4244791666666667,
+          "modelled_access_ms": 46.890625,
+          "promoted_payload_bytes": 15360
+        },
+        "mllib": {
+          "hits": 180,
+          "accesses": 384,
+          "promotions": 20,
+          "hit_rate": 0.46875,
+          "modelled_access_ms": 43.4375,
+          "promoted_payload_bytes": 20480
+        },
+        "lru": {
+          "hits": 338,
+          "accesses": 384,
+          "promotions": 46,
+          "hit_rate": 0.8802083333333334,
+          "modelled_access_ms": 11.34375,
+          "promoted_payload_bytes": 47104
+        }
+      }
+    },
+    {
+      "seed": 29,
+      "capacity": 4,
+      "trace_sha256": "16b6ae9fe234c43c3bccea75ae510496389a3d1e2188cc8a962beed0375b7411",
+      "training_rows": 40,
+      "policies": {
+        "fixed": {
+          "hits": 268,
+          "accesses": 384,
+          "promotions": 0,
+          "hit_rate": 0.6979166666666666,
+          "modelled_access_ms": 25.5625,
+          "promoted_payload_bytes": 0
+        },
+        "ema": {
+          "hits": 333,
+          "accesses": 384,
+          "promotions": 13,
+          "hit_rate": 0.8671875,
+          "modelled_access_ms": 12.359375,
+          "promoted_payload_bytes": 13312
+        },
+        "mllib": {
+          "hits": 342,
+          "accesses": 384,
+          "promotions": 25,
+          "hit_rate": 0.890625,
+          "modelled_access_ms": 10.53125,
+          "promoted_payload_bytes": 25600
+        },
+        "lru": {
+          "hits": 365,
+          "accesses": 384,
+          "promotions": 19,
+          "hit_rate": 0.9505208333333334,
+          "modelled_access_ms": 5.859375,
+          "promoted_payload_bytes": 19456
+        }
+      }
+    }
+  ],
+  "scope": "Offline fixed-after-warmup MLlib. Modelled tier latency excludes migration and IO. LRU updates per access. The warm-up dataset is contiguous with evaluation.",
+  "evidence": {
+    "ci_run": 47787127914,
+    "artifact": 16044852467,
+    "source_commit": "b3a9760c7bae4c9655b86daf627d2be80d20e7db",
+    "original_artifact_digest": "sha256:0325cb87623ede8102693ee8fb2c702921d13f503379efdfdb17812a0fc26971"
+  }
+}

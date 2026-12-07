@@ -22,7 +22,8 @@ PREFIX = CFG["metrics"]["redis_key_prefix"]
 
 @st.cache_resource
 def get_redis():
-    return redis.Redis(host=CFG["edge"]["redis_host"], port=int(CFG["edge"]["redis_port"]), db=0)
+    return redis.Redis(host=CFG["edge"]["redis_host"], port=int(CFG["edge"]["redis_port"]), db=0,
+                       socket_connect_timeout=3, socket_timeout=3)
 
 
 def read_state(r):
@@ -56,14 +57,17 @@ def render():
         return
 
     backend = latest.get("cloud_backend", "?")
-    badge = ("🟢 REAL HDFS" if backend == "hdfs" else
+    badge = ("REAL HDFS" if backend == "hdfs" else
              "🟡 DEGRADED" if latest.get('cloud_degraded') else "SIMULATED cloud (configured)")
     if latest.get('cloud_degraded'):
         st.warning('DEGRADED verified mirror: HDFS is not serving this cycle. '
                    'Only checksum-verified local bytes are eligible for reads; '
                    'recovery must revalidate managed data before HDFS is used again.')
-    if time.time()-latest.get('recorded_at',latest.get('ts',0))>60:
-        st.warning('Stale metrics: no recent decision cycle has been published.')
+    age = max(0, time.time() - latest.get('recorded_at', latest.get('ts', 0)))
+    if age > 60:
+        st.warning(f'Stale metrics: last decision cycle was published {age:.0f} seconds ago.')
+    else:
+        st.caption(f'Last cycle published {age:.0f} seconds ago.')
     st.caption('Clock: '+latest.get('clock_mode','live')+' · invalid events: '+str(latest.get('invalid_total',0))+
                ' · duplicates skipped: '+str(latest.get('duplicates_total',0)))
     cols = st.columns(4)
@@ -85,7 +89,12 @@ def render():
     cols[2].metric("Migration overhead", f"{latest['migration_bytes_total'] / 1024:.0f} KB moved")
     cols[3].metric("Cloud backend", badge)
 
-    ml_state = "trained ✅" if latest.get("ml_ready") else f"warming up ({latest.get('ml_samples', 0)} samples)"
+    if latest.get('ml_training_failed'):
+        st.warning('MLlib training failed in this cycle. Check the active predictor below.')
+    if latest.get('ml_ready'):
+        ml_state = 'restored checkpoint' if latest.get('ml_model_origin') == 'restored' else 'trained'
+    else:
+        ml_state = f"warming up ({latest.get('ml_samples', 0)} samples)"
     st.caption(f"Workload phase: **{latest.get('phase', '?')}** · "
                f"Active predictor: **{latest.get('predictor_active', '?').upper()}** · "
                f"MLlib model: **{ml_state}** · "
