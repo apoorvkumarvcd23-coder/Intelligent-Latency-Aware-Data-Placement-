@@ -24,3 +24,38 @@ retain each loss. The cost assigns 2 ms per hit and 80 ms per miss and excludes
 measured storage I/O and movement time. The trace is synthetic. These modelled
 results describe the replay policies and do not claim real WAN speedups.
 [Actual Spark CI run](https://github.com/apoorvkumarvcd23-coder/Intelligent-Latency-Aware-Data-Placement-/actions/runs/47787127914).
+
+## Optional read-time admission
+
+`placement.admission` also accepts `lru` and `second_touch`. These modes
+manage Redis on each read. The existing default, `predictor`, places data
+at decision boundaries. Both prediction streams still run in the read-time
+modes for comparison. `cache_admission` names the policy that moves bytes.
+
+Second-touch admission keeps a bounded history of recent misses and requires
+a second access before promotion. Resident entries are evicted in LRU order.
+The recent-miss history holds at most four times the cache capacity.
+`scripts/bench_admission.py` measures actual Redis and strict WebHDFS I/O
+with steady hot sets, one-off scans and hot-set shifts. It records every
+access time, checks the returned payload against an independent SHA-256
+value, and counts bytes read from HDFS and promoted into Redis.
+
+On 9 December, both policies replayed identical seeded traces with four
+cache slots and 4 KiB payloads in a Docker-local Redis/Hadoop lab. Each
+scenario had 288 requests per policy across seeds 7 and 19. All 1,728
+readbacks matched their SHA-256 values.
+
+| Scenario | HDFS bytes, LRU → second touch | Redis promoted bytes, LRU → second touch |
+| --- | ---: | ---: |
+| Steady | 32,768 → 65,536 | 32,768 → 32,768 |
+| Scan-heavy | 1,044,480 → 868,352 | 1,044,480 → 32,768 |
+| Hot-set shift | 65,536 → 131,072 | 65,536 → 65,536 |
+
+On the scan trace, the reduction was 16.86% for HDFS payload reads and
+96.86% for Redis promotion payload. Waiting for a second reference doubled
+HDFS traffic on the steady and shift traces. Measured p95 latency was mixed
+across seeds. [Raw per-request timings and trace hashes](admission-hdfs-benchmark-2026-12-09.json)
+include misses, warm-up from an empty cache and the admission write path.
+
+To repeat with the disposable HDFS Compose stack ready, run
+`docker compose -f compose.hdfs-demo.yml run --rm --no-deps demo python bench_admission.py --config /app/config/core-hdfs.yaml --output /artifacts/admission.json`.

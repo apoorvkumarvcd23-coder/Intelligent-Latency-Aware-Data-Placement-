@@ -25,6 +25,8 @@ class DecisionLoop:
         batch_counts = {}
         hits = cloud_bytes = 0
         io_ms = modelled_ms = 0.0
+        previous_moves = (self.engine.promotions_total, self.engine.evictions_total,
+                          self.engine.migration_bytes_total)
         for event in batch:
             ds = event['dataset_id']
             _, hit, size = self.engine.serve(ds)
@@ -68,7 +70,13 @@ class DecisionLoop:
         mode = self.cfg['placement']['predictor']
         active_ml = mode != 'ema' and bool(ml_top)
         active = ml_top if active_ml else ema_top
-        recon = self.engine.reconcile(active)
+        if self.engine.admission is None:
+            recon = self.engine.reconcile(active)
+        else:
+            promoted = self.engine.promotions_total - previous_moves[0]
+            evicted = self.engine.evictions_total - previous_moves[1]
+            recon = {'promoted': promoted, 'evicted': evicted, 'migrations_cycle': promoted + evicted,
+                     'migration_bytes_cycle': self.engine.migration_bytes_total - previous_moves[2]}
         inventory = self.edge.inventory()
         duration = max(time.perf_counter()-started,0.000001)
         snapshot = {
@@ -88,6 +96,7 @@ class DecisionLoop:
             'previous_ema_hot_set':old_ema,'previous_ml_hot_set':old_ml,
             'ema_hot_set':ema_top,'ml_hot_set':ml_top,'edge_members':sorted(inventory),
             'observed_counts':batch_counts,'predictor_active':'ml' if active_ml else 'ema',
+            'cache_admission':self.cfg['placement'].get('admission', 'predictor'),
             'ml_ready':self.ml.ready(),'ml_samples':len(self.ml.samples),'ml_training_failed':training_failed,
             'ml_model_origin':self.ml.origin,
             'cloud_backend':self.cloud.backend,'cloud_policy':self.cloud.policy,

@@ -67,13 +67,15 @@ NUMBERS = {
 }
 TEXT = {'kafka': ['bootstrap_servers', 'topic'],
         'cloud': ['backend','webhdfs_url','hdfs_user','base_path','simulated_path'],
-        'edge':['redis_host'], 'placement':['predictor'], 'metrics':['redis_key_prefix']}
+        'edge':['redis_host'], 'placement':['predictor','admission'], 'metrics':['redis_key_prefix']}
 
 
 def validate_config(raw) -> Config:
     if not isinstance(raw, dict) or set(raw) != set(NUMBERS) | {'kafka'}:
         raise ContractError('Configuration requires exactly the supported sections')
     cfg = copy.deepcopy(raw)
+    if isinstance(cfg.get('placement'), dict):
+        cfg['placement'].setdefault('admission', 'predictor')
     if not isinstance(cfg.get('workload'), dict):
         raise ContractError('workload must be a mapping')
     cfg['workload'].setdefault('seed', 7)
@@ -100,6 +102,8 @@ def validate_config(raw) -> Config:
             raise ContractError(f'Unknown or missing {section} setting')
     if cfg['cloud']['backend'] not in {'auto','hdfs','simulated'} or cfg['placement']['predictor'] not in {'ema','ml','both'}:
         raise ContractError('Unknown backend or predictor policy')
+    if cfg['placement']['admission'] not in {'predictor', 'lru', 'second_touch'}:
+        raise ContractError('Unknown cache admission policy')
     base = cfg['cloud']['base_path']
     if not base.startswith('/') or base == '/' or '..' in PurePosixPath(base).parts or str(PurePosixPath(base)) != base:
         raise ContractError('HDFS base_path must be a normalized absolute subdirectory')

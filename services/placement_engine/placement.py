@@ -14,6 +14,7 @@ metrics.
 import logging
 import time
 from common.contracts import dataset_id
+from admission import ReadAdmission
 
 log = logging.getLogger("placement")
 
@@ -25,12 +26,17 @@ class PlacementEngine:
         self.capacity = int(cfg["edge"]["capacity"])
         self.edge_latency = float(cfg["edge"]["latency_ms"])
         self.cloud_latency = float(cfg["cloud"]["latency_ms"])
+        mode = cfg.get("placement", {}).get("admission", "predictor")
+        self.admission = None if mode == "predictor" else ReadAdmission(
+            self.capacity, second_touch=mode == "second_touch"
+        )
 
         # cumulative migration overhead
         self.migrations_total = 0
         self.migration_bytes_total = 0
         self.last_io_ms = 0.0
         self.last_modelled_ms = 0.0
+        self.promotions_total = self.evictions_total = 0
 
     # ----- serve path -------------------------------------------------------
     def serve(self, ds: str):
@@ -39,15 +45,25 @@ class PlacementEngine:
         Latency is MODELLED (tier latency) plus, on a real cloud read, the
         measured I/O time — so throughput stays high while the numbers are honest.
         """
-        dataset_id(ds)
         started = time.perf_counter()
+        data, hit = self.read(ds)
+        self.last_io_ms = (time.perf_counter()-started)*1000
+        self.last_modelled_ms = self.edge_latency if hit else self.cloud_latency
+        return self.last_modelled_ms + self.last_io_ms, hit, 0 if hit else len(data)
+
+    def read(self, ds):
+        dataset_id(ds)
         data = self.edge.get(ds)
         hit = data is not None
         if not hit:
             data = self.cloud.read(ds)
-        self.last_io_ms = (time.perf_counter()-started)*1000
-        self.last_modelled_ms = self.edge_latency if hit else self.cloud_latency
-        return self.last_modelled_ms + self.last_io_ms, hit, 0 if hit else len(data)
+        if self.admission is not None:
+            promoted, evicted = self.admission.observe(ds, hit, self.edge, data)
+            self.promotions_total += promoted
+            self.evictions_total += evicted
+            self.migrations_total += promoted + evicted
+            self.migration_bytes_total += promoted * len(data)
+        return data, hit
 
     # ----- placement reconciliation ----------------------------------------
     def reconcile(self, target_hot: list):
